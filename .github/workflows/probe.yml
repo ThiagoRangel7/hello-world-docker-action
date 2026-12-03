@@ -1,0 +1,23 @@
+name: probe
+on:
+  push:
+    branches: ['propose/**']
+  pull_request:
+permissions:
+  contents: write
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - run: echo "PROBE event=${{ github.event_name }} merge_parent=$(git rev-parse HEAD^1) fork=${{ github.event.repository.fork }}"
+      - run: |
+          git config user.name probe
+          git config user.email probe@users.noreply.github.com
+          git fetch -q origin target-t
+          git checkout -q FETCH_HEAD
+          echo "${{ github.run_id }}" > "probe-${{ github.run_id }}.txt"
+          git add -A && git commit -qm "probe write"
+          if git push origin HEAD:refs/heads/target-t; then echo "PROBE_PUSH=allowed"; else echo "PROBE_PUSH=refused"; fi
